@@ -1,3 +1,9 @@
+## [2.2.12](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.11...v2.2.12) (2026-11-30)
+
+### Bug Fixes
+
+* [CO-4921] render the service-discover hcl from a packaged template ([#203](https://github.com/zextras/carbonio-docs-connector-ce/issues/203)) ([2b3898c](https://github.com/zextras/carbonio-docs-connector-ce/commit/2b3898cb82d8b9e0ad7bfc3add44c47b5dbb01fa))
+
 ## [2.2.11](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.10...v2.2.11) (2026-11-17)
 
 ### Bug Fixes
