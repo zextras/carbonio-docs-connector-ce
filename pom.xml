@@ -37,7 +37,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <carbonio-files-ce-rest-sdk.version>2.1.0-1</carbonio-files-ce-rest-sdk.version>
 
     <revision>2.2.11</revision>
-    <changelist>-SNAPSHOT</changelist>
+    <changelist>-1</changelist>
   </properties>
 
   <build>
@@ -76,16 +76,4 @@ SPDX-License-Identifier: AGPL-3.0-only
       <url>https://repo.zextras.tools/repository/maven-snapshots/</url>
     </snapshotRepository>
   </distributionManagement>
-
-  <profiles>
-    <profile>
-      <id>dev</id>
-      <activation><activeByDefault>true</activeByDefault></activation>
-      <properties><changelist>-SNAPSHOT</changelist></properties>
-    </profile>
-    <profile>
-      <id>prod</id>
-      <properties><changelist></changelist></properties>
-    </profile>
-  </profiles>
 </project>
