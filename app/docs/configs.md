@@ -11,6 +11,21 @@ The service-discover hcl is generated from a packaged template by `carbonio-docs
 | `CHECK_TIMEOUT` | `1s` | Timeout of the Consul health check |
 | `CHECK_INTERVAL` | `5s` | Interval between two Consul health checks |
 
+## Logging Config
+
+Logs are visible by default with `journalctl -u carbonio-docs-connector`.
+
+Overridable by `/etc/carbonio/docs-connector/config.properties`
+
+| Key | Default | Description |
+| --- | ------- | ----------- |
+| `quarkus.log.level` | `INFO` | Root log level: OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE or ALL |
+| `quarkus.log.console.format` | `%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n` | Format of the lines written to stdout (journald); %d{...} sets the date and time |
+| `quarkus.log.file.enabled` | `false` | Also write the log to a file |
+| `quarkus.log.file.path` | `quarkus.log` | Log file path, relative to the working directory of the service unless absolute |
+| `quarkus.log.file.rotation.max-file-size` | `10M` | Size at which the log file is rotated |
+| `quarkus.log.file.rotation.max-backup-index` | `5` | Number of rotated log files kept |
+
 ## Networking Config
 
 Overridable by `/etc/carbonio/docs-connector/config.properties`
@@ -29,43 +44,6 @@ Keys are written without the `networking-config.` prefix.
 | `carbonio.user-management.port` | `20001` | Port of the carbonio-user-management REST service |
 | `carbonio.wopi.host` | `127.78.0.12` | Host of the WOPI/docs-editor service |
 | `carbonio.wopi.port` | `20000` | Port of the WOPI/docs-editor service |
-
-### Other keys in `/etc/carbonio/docs-connector/config.properties`
-
-Any other key is passed to Quarkus unchanged, with precedence over `application.properties`; environment variables and `-D` still win. A restart is needed.
-
-Keys that cannot be applied are ignored, with a warning in the journal: blank values, `carbonio.*` keys not declared above, keys written with the `networking-config.` prefix, profile-specific keys (`%...`), `application-config.*` (Consul KV) and `hierarchical-config.*` (admin panel).
-
-Keys the bootstrap derives are ignored only when it derives them; otherwise the value in this file applies:
-
-- `quarkus.http.host` and `quarkus.http.port`, from `carbonio.service.host` and `carbonio.service.port`;
-- `quarkus.thread-pool.max-threads`, `quarkus.thread-pool.queue-size`, `quarkus.http.limits.max-connections` and `quarkus.http.idle-timeout`, from the Consul KV keys `carbonio-docs-connector/server/*` when set;
-- when the database extension is installed, `quarkus.datasource.db-kind`, `jdbc.url`, `username` and `password` are always derived; the pool keys (`jdbc.min-size`, `jdbc.max-size`, `jdbc.max-lifetime`, `jdbc.idle-removal-interval`, `jdbc.leak-detection-interval`, `jdbc.foreground-validation-interval`) only when the matching Consul KV `db-pool-*` keys are set.
-
-#### Logging
-
-| Key | Default | If not set | Description |
-| --- | ------- | ---------- | ----------- |
-| `quarkus.log.level` | `INFO` |  | Root log level: OFF, FATAL, ERROR, WARN, INFO, DEBUG, TRACE or ALL |
-| `quarkus.log.category."<logger>".level` | *(not set)* | Quarkus default | Level of one logger and its children. Example: quarkus.log.category."com.zextras".level=DEBUG |
-| `quarkus.log.console.format` | `%d{yyyy-MM-dd HH:mm:ss,SSS} %-5p [%c] (%t) %s%e%n` |  | Format of the lines written to stdout (journald); %d{...} sets the date and time |
-| `quarkus.log.file.enabled` | `false` |  | Also write the log to a file |
-| `quarkus.log.file.path` | `quarkus.log` |  | Log file path, relative to the working directory of the service unless absolute |
-| `quarkus.log.file.rotation.max-file-size` | `10M` |  | Size at which the log file is rotated |
-| `quarkus.log.file.rotation.max-backup-index` | `5` |  | Number of rotated log files kept |
-
-`quarkus.log.min-level` is a build-time property (`DEBUG`): levels below it are compiled out, so enabling lower levels needs a rebuild.
-
-Logs go to stdout and are collected by journald: `journalctl -u carbonio-docs-connector`.
-
-To set logging through environment variables instead, create a separately named systemd drop-in, `/etc/systemd/system/carbonio-docs-connector.service.d/90-logging.conf`:
-
-```ini
-[Service]
-Environment=QUARKUS_LOG_LEVEL=DEBUG
-```
-
-Write every `%` as `%%`, then run `systemctl daemon-reload` and restart the service. Do not use `override.conf`: `--setup` rewrites it with the Consul token.
 
 ## Application Config
 
