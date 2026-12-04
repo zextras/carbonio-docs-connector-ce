@@ -35,16 +35,16 @@ Keys are written without the `networking-config.` prefix.
 
 | Key | Default | Description |
 | --- | ------- | ----------- |
-| `carbonio.files.host` | `127.78.0.13` | Host of the carbonio-files REST service |
-| `carbonio.files.port` | `20000` | Port of the carbonio-files REST service |
+| `carbonio.files.host` | `127.78.0.13` | Host of the carbonio-files upstream (sidecar) |
+| `carbonio.files.port` | `20000` | Port of the carbonio-files upstream (sidecar) |
 | `carbonio.service-discover.host` | `127.0.0.1` | Host of the local Consul agent |
 | `carbonio.service-discover.port` | `8500` | HTTP port of the local Consul agent |
 | `carbonio.service.host` | `127.78.0.13` | Address the HTTP server of the service binds to |
 | `carbonio.service.port` | `10000` | Port the HTTP server of the service listens on |
-| `carbonio.user-management.host` | `127.78.0.13` | Host of the carbonio-user-management REST service |
-| `carbonio.user-management.port` | `20001` | Port of the carbonio-user-management REST service |
-| `carbonio.wopi.host` | `127.78.0.12` | Host of the WOPI/docs-editor service |
-| `carbonio.wopi.port` | `20000` | Port of the WOPI/docs-editor service |
+| `carbonio.user-management.host` | `127.78.0.13` | Host of the carbonio-user-management upstream (sidecar) |
+| `carbonio.user-management.port` | `20001` | Port of the carbonio-user-management upstream (sidecar) |
+| `carbonio.wopi.host` | `127.78.0.12` | Host carbonio-docs-editor uses to reach the WOPI API of this service (sidecar address) |
+| `carbonio.wopi.port` | `20000` | Port carbonio-docs-editor uses to reach the WOPI API of this service (sidecar address) |
 
 ## Application Config
 
@@ -52,9 +52,9 @@ Overridable by Consul KV
 
 | Key | Default | If not set | Description |
 | --- | ------- | ---------- | ----------- |
-| `carbonio-docs-connector/max-file-size-in-mb/document` | `50` |  | Max file size in MB for documents |
-| `carbonio-docs-connector/max-file-size-in-mb/presentation` | `100` |  | Max file size in MB for presentations |
-| `carbonio-docs-connector/max-file-size-in-mb/spreadsheet` | `10` |  | Max file size in MB for spreadsheets |
+| `carbonio-docs-connector/max-file-size-in-mb/document` | `50` |  | Max document file size, in MB |
+| `carbonio-docs-connector/max-file-size-in-mb/presentation` | `100` |  | Max presentation file size, in MB |
+| `carbonio-docs-connector/max-file-size-in-mb/spreadsheet` | `10` |  | Max spreadsheet file size, in MB |
 | `carbonio-docs-connector/server/idle-timeout` | *(not set)* | Quarkus default: 30 minutes | Idle HTTP connection timeout, in seconds |
 | `carbonio-docs-connector/server/max-connections` | *(not set)* | Quarkus default: no limit | Max concurrent HTTP connections accepted by the server |
 | `carbonio-docs-connector/server/max-threads` | *(not set)* | Quarkus default: max(8 x CPUs, 200) | Max threads of the Quarkus worker pool that runs blocking HTTP endpoints and GraphQL; service-specific pools are not affected |
