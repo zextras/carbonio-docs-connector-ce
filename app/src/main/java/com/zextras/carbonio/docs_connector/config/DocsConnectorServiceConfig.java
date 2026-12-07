@@ -13,22 +13,28 @@ public final class DocsConnectorServiceConfig implements CarbonioServiceConfig {
   public static final class NetworkingConfig {
     private NetworkingConfig() {}
 
-    @ConfigKey(description = "Host of the carbonio-user-management REST service")
+    @ConfigKey(description = "Host of the carbonio-user-management upstream (sidecar)")
     public static final String USER_MANAGEMENT_HOST = "carbonio.user-management.host";
 
-    @ConfigKey(description = "Port of the carbonio-user-management REST service")
+    @ConfigKey(description = "Port of the carbonio-user-management upstream (sidecar)")
     public static final String USER_MANAGEMENT_PORT = "carbonio.user-management.port";
 
-    @ConfigKey(description = "Host of the carbonio-files REST service")
+    @ConfigKey(description = "Host of the carbonio-files upstream (sidecar)")
     public static final String FILES_HOST = "carbonio.files.host";
 
-    @ConfigKey(description = "Port of the carbonio-files REST service")
+    @ConfigKey(description = "Port of the carbonio-files upstream (sidecar)")
     public static final String FILES_PORT = "carbonio.files.port";
 
-    @ConfigKey(description = "Host of the WOPI/docs-editor service")
+    @ConfigKey(
+        description =
+            "Host carbonio-docs-editor uses to reach the WOPI API of this service (sidecar"
+                + " address)")
     public static final String WOPI_HOST = "carbonio.wopi.host";
 
-    @ConfigKey(description = "Port of the WOPI/docs-editor service")
+    @ConfigKey(
+        description =
+            "Port carbonio-docs-editor uses to reach the WOPI API of this service (sidecar"
+                + " address)")
     public static final String WOPI_PORT = "carbonio.wopi.port";
   }
 
@@ -56,15 +62,15 @@ public final class DocsConnectorServiceConfig implements CarbonioServiceConfig {
     // application.properties under the application-config. prefix and applied when Consul KV is
     // absent.
     /** Consul KV path: carbonio-docs-connector/max-file-size-in-mb/document */
-    @ConfigKey(description = "Max file size in MB for documents", ifNotPresent = "50")
+    @ConfigKey(description = "Max document file size, in MB", ifNotPresent = "50")
     public static final String MAX_FILE_SIZE_MB_DOCUMENT = "max-file-size-in-mb.document";
 
     /** Consul KV path: carbonio-docs-connector/max-file-size-in-mb/presentation */
-    @ConfigKey(description = "Max file size in MB for presentations", ifNotPresent = "100")
+    @ConfigKey(description = "Max presentation file size, in MB", ifNotPresent = "100")
     public static final String MAX_FILE_SIZE_MB_PRESENTATION = "max-file-size-in-mb.presentation";
 
     /** Consul KV path: carbonio-docs-connector/max-file-size-in-mb/spreadsheet */
-    @ConfigKey(description = "Max file size in MB for spreadsheets", ifNotPresent = "10")
+    @ConfigKey(description = "Max spreadsheet file size, in MB", ifNotPresent = "10")
     public static final String MAX_FILE_SIZE_MB_SPREADSHEET = "max-file-size-in-mb.spreadsheet";
   }
 }
