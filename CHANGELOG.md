@@ -1,3 +1,9 @@
+## [2.2.13](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.12...v2.2.13) (2026-12-07)
+
+### Bug Fixes
+
+* [CO-4972] adopt the config.properties rules of carbonio-quarkus-extensions and merge setup-configs.md into configs.md ([#205](https://github.com/zextras/carbonio-docs-connector-ce/issues/205)) ([e3b035f](https://github.com/zextras/carbonio-docs-connector-ce/commit/e3b035f38e7322b52b3c94f54fa27b3d11375b5d))
+
 ## [2.2.12](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.11...v2.2.12) (2026-11-30)
 
 ### Bug Fixes
