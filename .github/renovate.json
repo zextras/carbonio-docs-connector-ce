@@ -3,41 +3,8 @@
   "extends": [
     "github>zextras/infra-renovate-config",
     "github>zextras/infra-renovate-config:docker",
-    "github>zextras/infra-renovate-config:java"
-  ],
-  "separateMultipleMajor": false,
-  "vulnerabilityAlerts": {
-    "groupName": null
-  },
-  "packageRules": [
-    {
-      "description": "Group all patch-level updates into a single PR",
-      "matchUpdateTypes": [
-        "patch"
-      ],
-      "groupName": "all patch updates"
-    },
-    {
-      "description": "Group all minor-level updates into a single PR",
-      "matchUpdateTypes": [
-        "minor"
-      ],
-      "groupName": "all minor updates"
-    },
-    {
-      "description": "Keep ubuntu Docker base images on the 24.04 (noble) LTS line; do not auto-bump the OS major (the runtime image runs the native binary directly against glibc). Bump manually when there is a concrete driver.",
-      "matchDatasources": [
-        "docker"
-      ],
-      "matchPackageNames": [
-        "ubuntu",
-        "docker.io/library/ubuntu"
-      ],
-      "matchCurrentValue": "/^(noble|24\\.04)/",
-      "matchUpdateTypes": [
-        "major"
-      ],
-      "enabled": false
-    }
+    "github>zextras/infra-renovate-config:java",
+    "github>zextras/infra-renovate-config:carbonioPlatform",
+    "github>zextras/infra-renovate-config:groupByUpdateType"
   ]
 }
