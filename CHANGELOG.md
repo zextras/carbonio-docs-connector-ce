@@ -1,3 +1,10 @@
+## [2.2.14](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.13...v2.2.14) (2026-12-15)
+
+### Bug Fixes
+
+* **deps:** update all minor updates ([#180](https://github.com/zextras/carbonio-docs-connector-ce/issues/180)) ([588c0df](https://github.com/zextras/carbonio-docs-connector-ce/commit/588c0dff76ac6ac02bfaca65cdfbcd243cb2b23c))
+* **deps:** update dependency com.zextras.carbonio.files:carbonio-files-ce-rest-sdk to v2.1.10 ([#179](https://github.com/zextras/carbonio-docs-connector-ce/issues/179)) ([a774263](https://github.com/zextras/carbonio-docs-connector-ce/commit/a774263cec08292e8811e8f0c88e77ead3b72edb))
+
 ## [2.2.13](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.12...v2.2.13) (2026-12-07)
 
 ### Bug Fixes
