@@ -25,7 +25,7 @@ SPDX-License-Identifier: AGPL-3.0-only
   </parent>
 
   <properties>
-    <carbonio-quarkus-extensions.version>1.18.0</carbonio-quarkus-extensions.version>
+    <carbonio-quarkus-extensions.version>1.18.1</carbonio-quarkus-extensions.version>
     <assertj.version>3.27.7</assertj.version>
     <mockito.version>5.25.0</mockito.version>
   </properties>
@@ -47,7 +47,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <dependency>
       <groupId>com.zextras.carbonio.user-management</groupId>
       <artifactId>carbonio-user-management-rest-sdk</artifactId>
-      <version>1.4.14</version>
+      <version>1.4.16</version>
     </dependency>
 
     <!-- carbonio-files CE REST SDK: trusted /internal surface client -->
@@ -123,7 +123,7 @@ SPDX-License-Identifier: AGPL-3.0-only
     <dependency>
       <groupId>org.wiremock</groupId>
       <artifactId>wiremock</artifactId>
-      <version>3.13.2</version>
+      <version>3.13.3</version>
       <scope>test</scope>
     </dependency>
   </dependencies>
