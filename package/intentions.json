@@ -5,11 +5,37 @@
   [
     {
       "Name": "carbonio-proxy",
-      "Action": "allow"
+      "Permissions": [
+        {
+          "Action": "deny",
+          "HTTP": {
+            "PathPrefix": "/internal"
+          }
+        },
+        {
+          "Action": "allow",
+          "HTTP": {
+            "PathPrefix": "/"
+          }
+        }
+      ]
     },
     {
       "Name": "carbonio-docs-editor",
-      "Action": "allow"
+      "Permissions": [
+        {
+          "Action": "deny",
+          "HTTP": {
+            "PathPrefix": "/internal"
+          }
+        },
+        {
+          "Action": "allow",
+          "HTTP": {
+            "PathPrefix": "/"
+          }
+        }
+      ]
     },
     {
       "Name": "carbonio-files",
