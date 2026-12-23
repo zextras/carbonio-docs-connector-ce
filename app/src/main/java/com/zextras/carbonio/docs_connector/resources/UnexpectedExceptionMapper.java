@@ -19,11 +19,7 @@ import org.jboss.resteasy.reactive.server.core.ResteasyReactiveRequestContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Last-resort mapper: counts the exceptions no resource handled and answers the plain 500 Quarkus
- * answers by default. More specific mappers (validation, Jackson, security) still win over this
- * {@code Throwable} mapper.
- */
+/** More specific mappers (Jackson, validation, security) still win over this Throwable mapper. */
 @Provider
 public class UnexpectedExceptionMapper implements ExceptionMapper<Throwable> {
 
