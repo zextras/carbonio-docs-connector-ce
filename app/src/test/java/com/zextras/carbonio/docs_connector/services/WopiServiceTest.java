@@ -4,6 +4,7 @@
 package com.zextras.carbonio.docs_connector.services;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.zextras.carbonio.docs_connector.exceptions.AccountOverQuotaException;
 import com.zextras.carbonio.docs_connector.exceptions.ServiceDependencyException;
+import com.zextras.carbonio.docs_connector.metrics.DocsMetrics;
 import com.zextras.carbonio.docs_connector.types.DocsEditorAttributes;
 import com.zextras.carbonio.docs_connector.types.NodeUpdatedTimestamp;
 import com.zextras.carbonio.files.sdk.FilesInternalClient;
@@ -22,6 +24,7 @@ import com.zextras.carbonio.files.sdk.rest.model.PermissionsDto;
 import com.zextras.carbonio.user_management.sdk.rest.ApiException;
 import com.zextras.carbonio.user_management.sdk.rest.api.UserResourceApi;
 import com.zextras.carbonio.user_management.sdk.rest.model.UserInfoDto;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -39,6 +42,7 @@ class WopiServiceTest {
   private UserResourceApi userResourceApi;
   private FilesInternalClient filesClient;
   private WopiService wopiService;
+  private SimpleMeterRegistry registry;
 
   private static final UUID NODE_ID = UUID.fromString("58032253-ed56-4eca-9017-3ae26cc2d9f1");
   private static final String REQUESTER_ID = "9e2cffc4-5860-4095-aedb-7b48d6ff889a";
@@ -71,7 +75,9 @@ class WopiServiceTest {
     filesClient = mock(FilesInternalClient.class);
 
     SaveBlobCallback saveBlobCallback = mock(SaveBlobCallback.class);
-    wopiService = new WopiService(userResourceApi, filesClient, saveBlobCallback);
+    registry = new SimpleMeterRegistry();
+    wopiService =
+        new WopiService(userResourceApi, filesClient, saveBlobCallback, new DocsMetrics(registry));
   }
 
   @Test
@@ -602,5 +608,98 @@ class WopiServiceTest {
               Assertions.assertThat(result.get().getBaseFileName()).isEqualTo("nodoc");
             })
         .doesNotThrowAnyException();
+  }
+
+  private double savesOf(String kind) {
+    return registry.get("carbonio.docs.saves").tag("kind", kind).counter().count();
+  }
+
+  private InternalNodeDto savableNode() {
+    return buildNodeDto(
+        NODE_ID,
+        REQUESTER_ID,
+        "doc",
+        "odt",
+        "application/vnd.oasis.opendocument.text",
+        100L,
+        1024L,
+        4,
+        true);
+  }
+
+  @Test
+  @DisplayName("saveBlob counts an autosave as overwrite and a manual save as version")
+  void givenAcceptedUploadSaveBlobShouldCountByKind() throws Exception {
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID.toString()))).thenReturn(savableNode());
+    when(filesClient.uploadFileVersion(
+            anyString(), anyString(), anyString(), anyString(), any(), anyLong(), anyBoolean()))
+        .thenReturn(5);
+
+    wopiService.saveBlob(
+        REQUESTER_ID, NODE_ID, Optional.empty(), new ByteArrayInputStream(new byte[1]), 1L, true);
+    wopiService.saveBlob(
+        REQUESTER_ID, NODE_ID, Optional.empty(), new ByteArrayInputStream(new byte[1]), 1L, true);
+    wopiService.saveBlob(
+        REQUESTER_ID, NODE_ID, Optional.empty(), new ByteArrayInputStream(new byte[1]), 1L, false);
+
+    Assertions.assertThat(savesOf("overwrite")).isEqualTo(2);
+    Assertions.assertThat(savesOf("version")).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("saveBlob counts a save Files accepted even if the later getNode fails")
+  void givenAcceptedUploadAndFailingGetNodeSaveBlobShouldStillCount() throws Exception {
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID.toString())))
+        .thenReturn(savableNode())
+        .thenThrow(new FilesInternalClientException("down", 500, new RuntimeException()));
+    when(filesClient.uploadFileVersion(
+            anyString(), anyString(), anyString(), anyString(), any(), anyLong(), anyBoolean()))
+        .thenReturn(5);
+
+    Optional<NodeUpdatedTimestamp> result =
+        wopiService.saveBlob(
+            REQUESTER_ID,
+            NODE_ID,
+            Optional.empty(),
+            new ByteArrayInputStream(new byte[1]),
+            1L,
+            false);
+
+    Assertions.assertThat(result).isEmpty();
+    Assertions.assertThat(savesOf("version")).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("saveBlob does not count a save Files refused")
+  void givenRefusedUploadSaveBlobShouldNotCount() {
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID.toString()))).thenReturn(savableNode());
+    when(filesClient.uploadFileVersion(
+            anyString(), anyString(), anyString(), anyString(), any(), anyLong(), anyBoolean()))
+        .thenThrow(new FilesInternalClientException("quota", 422, new RuntimeException()))
+        .thenThrow(new FilesInternalClientException("boom", 500, new RuntimeException()));
+
+    Assertions.assertThatThrownBy(
+            () ->
+                wopiService.saveBlob(
+                    REQUESTER_ID,
+                    NODE_ID,
+                    Optional.empty(),
+                    new ByteArrayInputStream(new byte[1]),
+                    1L,
+                    false))
+        .isInstanceOf(AccountOverQuotaException.class);
+    Assertions.assertThatThrownBy(
+            () ->
+                wopiService.saveBlob(
+                    REQUESTER_ID,
+                    NODE_ID,
+                    Optional.empty(),
+                    new ByteArrayInputStream(new byte[1]),
+                    1L,
+                    false))
+        .isInstanceOf(ServiceDependencyException.class);
+
+    Assertions.assertThat(savesOf("version")).isZero();
+    Assertions.assertThat(savesOf("overwrite")).isZero();
   }
 }

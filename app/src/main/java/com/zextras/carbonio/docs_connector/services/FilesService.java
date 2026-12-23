@@ -12,6 +12,7 @@ import com.zextras.carbonio.docs_connector.dal.repositories.interfaces.OpenDocum
 import com.zextras.carbonio.docs_connector.exceptions.AccountOverQuotaException;
 import com.zextras.carbonio.docs_connector.exceptions.FileSizeTooLargeException;
 import com.zextras.carbonio.docs_connector.exceptions.ServiceDependencyException;
+import com.zextras.carbonio.docs_connector.metrics.DocsMetrics;
 import com.zextras.carbonio.docs_connector.services.utilities.TemplateUtils;
 import com.zextras.carbonio.docs_connector.types.CreatedFile;
 import com.zextras.carbonio.docs_connector.types.FileType.GenericFileType;
@@ -47,6 +48,7 @@ public class FilesService {
   private final FilesInternalClient filesClient;
   private final QuotaChecker quotaChecker;
   private final DocsEditorInstanceSelector docsEditorInstanceSelector;
+  private final DocsMetrics docsMetrics;
 
   @Inject
   public FilesService(
@@ -55,13 +57,15 @@ public class FilesService {
       NetworkingConfigService networkingConfig,
       FilesInternalClient filesClient,
       QuotaChecker quotaChecker,
-      DocsEditorInstanceSelector docsEditorInstanceSelector) {
+      DocsEditorInstanceSelector docsEditorInstanceSelector,
+      DocsMetrics docsMetrics) {
     this.openDocumentTokenRepository = openDocumentTokenRepository;
     this.applicationConfig = applicationConfig;
     this.networkingConfig = networkingConfig;
     this.filesClient = filesClient;
     this.quotaChecker = quotaChecker;
     this.docsEditorInstanceSelector = docsEditorInstanceSelector;
+    this.docsMetrics = docsMetrics;
   }
 
   public String openFile(
@@ -160,9 +164,11 @@ public class FilesService {
      * will be opened in read only even if it should be editable
      */
     boolean overQuota = quotaChecker.isOverQuota(node.getOwner().getId(), cookie);
-    if (!Boolean.TRUE.equals(node.getPermissions().getCanWriteFile())
-        || optVersion.isPresent()
-        || overQuota) {
+    boolean readOnly =
+        !Boolean.TRUE.equals(node.getPermissions().getCanWriteFile())
+            || optVersion.isPresent()
+            || overQuota;
+    if (readOnly) {
       docsPathAndParametersBuilder.append("&permission=readonly");
     }
 
@@ -193,6 +199,7 @@ public class FilesService {
         instanceId -> docsPathAndParametersBuilder.append("&service_id=").append(instanceId));
 
     logger.info(docsPathAndParametersBuilder.toString());
+    docsMetrics.opened(fileType, readOnly);
     return docsPathAndParametersBuilder.toString();
   }
 
@@ -215,6 +222,7 @@ public class FilesService {
               templateRaw.length);
       CreatedFile createdFile = new CreatedFile();
       createdFile.setNodeId(UUID.fromString(uploadedNodeId));
+      docsMetrics.created(docsFile.getType());
       return Optional.of(createdFile);
     } catch (FilesInternalClientException e) {
       // HTTP 422 = over-quota (Advanced files enforces per-account quota on upload)

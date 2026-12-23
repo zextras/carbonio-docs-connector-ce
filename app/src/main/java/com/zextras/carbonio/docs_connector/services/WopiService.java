@@ -6,6 +6,7 @@ package com.zextras.carbonio.docs_connector.services;
 
 import com.zextras.carbonio.docs_connector.exceptions.AccountOverQuotaException;
 import com.zextras.carbonio.docs_connector.exceptions.ServiceDependencyException;
+import com.zextras.carbonio.docs_connector.metrics.DocsMetrics;
 import com.zextras.carbonio.docs_connector.types.DocsEditorAttributes;
 import com.zextras.carbonio.docs_connector.types.NodeUpdatedTimestamp;
 import com.zextras.carbonio.files.sdk.FilesInternalClient;
@@ -35,15 +36,18 @@ public class WopiService {
   private final UserResourceApi userResourceApi;
   private final FilesInternalClient filesClient;
   private final SaveBlobCallback saveBlobCallback;
+  private final DocsMetrics docsMetrics;
 
   @Inject
   public WopiService(
       UserResourceApi userResourceApi,
       FilesInternalClient filesClient,
-      SaveBlobCallback saveBlobCallback) {
+      SaveBlobCallback saveBlobCallback,
+      DocsMetrics docsMetrics) {
     this.userResourceApi = userResourceApi;
     this.filesClient = filesClient;
     this.saveBlobCallback = saveBlobCallback;
+    this.docsMetrics = docsMetrics;
   }
 
   public Optional<DocsEditorAttributes> getDocsEditorAttributes(
@@ -192,6 +196,8 @@ public class WopiService {
       throw new ServiceDependencyException(
           "Unable to save blob %s to Files (%d)".formatted(nodeId, e.getStatusCode()));
     }
+
+    docsMetrics.saved(coolIsAutosave);
 
     // Notify callback (Advanced: updates savedAt on open_document record)
     saveBlobCallback.onBlobSaved(nodeId);

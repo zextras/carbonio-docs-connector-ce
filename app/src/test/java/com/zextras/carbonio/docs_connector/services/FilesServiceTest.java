@@ -18,6 +18,7 @@ import com.zextras.carbonio.docs_connector.dal.repositories.interfaces.OpenDocum
 import com.zextras.carbonio.docs_connector.exceptions.AccountOverQuotaException;
 import com.zextras.carbonio.docs_connector.exceptions.FileSizeTooLargeException;
 import com.zextras.carbonio.docs_connector.exceptions.ServiceDependencyException;
+import com.zextras.carbonio.docs_connector.metrics.DocsMetrics;
 import com.zextras.carbonio.docs_connector.types.CreatedFile;
 import com.zextras.carbonio.docs_connector.types.FileType;
 import com.zextras.carbonio.docs_connector.types.InsertFile;
@@ -28,6 +29,7 @@ import com.zextras.carbonio.files.sdk.rest.model.OwnerDto;
 import com.zextras.carbonio.files.sdk.rest.model.PermissionsDto;
 import com.zextras.carbonio.quarkus.extensions.bootstrap.ApplicationConfigService;
 import com.zextras.carbonio.quarkus.extensions.bootstrap.NetworkingConfigService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
@@ -47,6 +49,7 @@ class FilesServiceTest {
   private QuotaChecker quotaChecker;
   private DocsEditorInstanceSelector instanceSelector;
   private FilesService filesService;
+  private SimpleMeterRegistry registry;
 
   private static final String NODE_ID = "58032253-ed56-4eca-9017-3ae26cc2d9f1";
   private static final String REQUESTER_ID = "9e2cffc4-5860-4095-aedb-7b48d6ff889a";
@@ -98,6 +101,7 @@ class FilesServiceTest {
     when(quotaChecker.isOverQuota(anyString(), anyString())).thenReturn(false);
     when(instanceSelector.selectInstance(any())).thenReturn(Optional.empty());
 
+    registry = new SimpleMeterRegistry();
     filesService =
         new FilesService(
             tokenRepository,
@@ -105,7 +109,8 @@ class FilesServiceTest {
             networkingConfig,
             filesClient,
             quotaChecker,
-            instanceSelector);
+            instanceSelector,
+            new DocsMetrics(registry));
   }
 
   @Test
@@ -875,5 +880,167 @@ class FilesServiceTest {
             REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.empty(), Optional.empty());
 
     Assertions.assertThat(url).doesNotContain("service_id");
+  }
+
+  private double counter(String name, String... tags) {
+    return registry.get(name).tags(tags).counter().count();
+  }
+
+  private double total(String name) {
+    return registry.find(name).counters().stream().mapToDouble(c -> c.count()).sum();
+  }
+
+  private void stubOpenableNode(String mimeType, boolean canWrite) {
+    when(filesClient.getNode(anyString(), anyString()))
+        .thenReturn(buildNodeDto(NODE_ID, REQUESTER_ID, "doc", "odt", mimeType, 1024L, canWrite));
+    when(tokenRepository.createToken(any(), anyString(), anyString()))
+        .thenReturn(
+            new OpenDocumentToken(
+                UUID.randomUUID(),
+                UUID.fromString(NODE_ID),
+                REQUESTER_ID,
+                COOKIE,
+                Instant.now().plusSeconds(43200)));
+  }
+
+  @Test
+  @DisplayName("openFile counts an editable open by the type of the node")
+  void givenWritableSpreadsheetOpenFileShouldCountEditSpreadsheet() throws Exception {
+    stubOpenableNode("application/vnd.oasis.opendocument.spreadsheet", true);
+
+    filesService.openFile(
+        REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.empty(), Optional.empty());
+
+    Assertions.assertThat(counter("carbonio.docs.opens", "type", "spreadsheet", "mode", "edit"))
+        .isEqualTo(1);
+    Assertions.assertThat(total("carbonio.docs.opens")).isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("openFile counts read_only exactly when permission=readonly is in the URL")
+  void givenReadOnlyReasonsOpenFileShouldCountReadOnlyOnlyWhenUrlSaysSo() throws Exception {
+    stubOpenableNode("application/vnd.oasis.opendocument.text", false);
+    String noWrite =
+        filesService.openFile(
+            REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.empty(), Optional.empty());
+
+    stubOpenableNode("application/vnd.oasis.opendocument.text", true);
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID), eq(3)))
+        .thenReturn(
+            buildNodeDto(
+                NODE_ID,
+                REQUESTER_ID,
+                "doc",
+                "odt",
+                "application/vnd.oasis.opendocument.text",
+                1024L,
+                true));
+    String version =
+        filesService.openFile(
+            REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.of(3), Optional.empty());
+
+    when(quotaChecker.isOverQuota(anyString(), anyString())).thenReturn(true);
+    String overQuota =
+        filesService.openFile(
+            REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.empty(), Optional.empty());
+
+    when(quotaChecker.isOverQuota(anyString(), anyString())).thenReturn(false);
+    String editable =
+        filesService.openFile(
+            REQUESTER_ID, Locale.ENGLISH, COOKIE, NODE_ID, Optional.empty(), Optional.empty());
+
+    Assertions.assertThat(noWrite + version + overQuota).contains("permission=readonly");
+    Assertions.assertThat(editable).doesNotContain("permission=readonly");
+    Assertions.assertThat(counter("carbonio.docs.opens", "type", "document", "mode", "read_only"))
+        .isEqualTo(3);
+    Assertions.assertThat(counter("carbonio.docs.opens", "type", "document", "mode", "edit"))
+        .isEqualTo(1);
+  }
+
+  @Test
+  @DisplayName("openFile does not count a file that is too large, not found or unavailable")
+  void givenOpenFileFailuresNothingShouldBeCounted() {
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID)))
+        .thenReturn(
+            buildNodeDto(
+                NODE_ID,
+                REQUESTER_ID,
+                "doc",
+                "odt",
+                "application/vnd.oasis.opendocument.text",
+                51L * 1024 * 1024,
+                true));
+    Assertions.assertThatThrownBy(
+            () ->
+                filesService.openFile(
+                    REQUESTER_ID,
+                    Locale.ENGLISH,
+                    COOKIE,
+                    NODE_ID,
+                    Optional.empty(),
+                    Optional.empty()))
+        .isInstanceOf(FileSizeTooLargeException.class);
+
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID)))
+        .thenThrow(new FilesInternalClientException("missing", 404, new RuntimeException()));
+    Assertions.assertThatThrownBy(
+            () ->
+                filesService.openFile(
+                    REQUESTER_ID,
+                    Locale.ENGLISH,
+                    COOKIE,
+                    NODE_ID,
+                    Optional.empty(),
+                    Optional.empty()))
+        .isInstanceOf(java.util.NoSuchElementException.class);
+
+    when(filesClient.getNode(eq(REQUESTER_ID), eq(NODE_ID)))
+        .thenThrow(new FilesInternalClientException("down", 500, new RuntimeException()));
+    Assertions.assertThatThrownBy(
+            () ->
+                filesService.openFile(
+                    REQUESTER_ID,
+                    Locale.ENGLISH,
+                    COOKIE,
+                    NODE_ID,
+                    Optional.empty(),
+                    Optional.empty()))
+        .isInstanceOf(ServiceDependencyException.class);
+
+    Assertions.assertThat(total("carbonio.docs.opens")).isZero();
+  }
+
+  @Test
+  @DisplayName("uploadTemplate counts a creation by type and format only after the upload")
+  void givenUploadTemplateShouldCountCreationOnlyOnSuccess() throws Exception {
+    when(filesClient.uploadFile(
+            anyString(), anyString(), anyString(), anyString(), any(), anyLong()))
+        .thenReturn("11111111-1111-1111-1111-111111111111");
+    for (FileType type : new FileType[] {FileType.MS_PRESENTATION, FileType.LIBRE_DOCUMENT}) {
+      InsertFile insertFile = new InsertFile();
+      insertFile.setType(type);
+      insertFile.setFilename("New");
+      insertFile.setDestinationFolderId("LOCAL_ROOT");
+      filesService.uploadTemplate(REQUESTER_ID, insertFile);
+    }
+
+    when(filesClient.uploadFile(
+            anyString(), anyString(), anyString(), anyString(), any(), anyLong()))
+        .thenThrow(new FilesInternalClientException("over quota", 422, new RuntimeException()))
+        .thenThrow(new FilesInternalClientException("boom", 500, new RuntimeException()));
+    InsertFile failing = new InsertFile();
+    failing.setType(FileType.MS_DOCUMENT);
+    failing.setFilename("New");
+    failing.setDestinationFolderId("LOCAL_ROOT");
+    Assertions.assertThatThrownBy(() -> filesService.uploadTemplate(REQUESTER_ID, failing))
+        .isInstanceOf(AccountOverQuotaException.class);
+    Assertions.assertThat(filesService.uploadTemplate(REQUESTER_ID, failing)).isEmpty();
+
+    Assertions.assertThat(
+            counter("carbonio.docs.creations", "type", "presentation", "format", "ooxml"))
+        .isEqualTo(1);
+    Assertions.assertThat(counter("carbonio.docs.creations", "type", "document", "format", "odf"))
+        .isEqualTo(1);
+    Assertions.assertThat(total("carbonio.docs.creations")).isEqualTo(2);
   }
 }

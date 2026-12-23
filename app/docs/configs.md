@@ -35,6 +35,7 @@ Overridable by `/etc/carbonio/docs-connector/config.properties`
 | --- | ------- | ----------- |
 | `carbonio.files.host` | `127.78.0.13` | Host of the carbonio-files upstream (sidecar) |
 | `carbonio.files.port` | `20000` | Port of the carbonio-files upstream (sidecar) |
+| `carbonio.metrics.usage.refresh-interval` | `1h` | Refresh interval of every usage gauge. Read at startup: change it and restart. Quarkus duration such as 1h, 30m or PT6H, at least one second. Required when the service defines usage gauges |
 | `carbonio.service-discover.host` | `127.0.0.1` | Host of the local Consul agent |
 | `carbonio.service-discover.port` | `8500` | HTTP port of the local Consul agent |
 | `carbonio.service.host` | `127.78.0.13` | Address the HTTP server of the service binds to |
