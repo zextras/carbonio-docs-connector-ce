@@ -13,11 +13,12 @@ sample lines only, body ending with `# EOF`). Series names are the same in both.
 The counters are in-memory, per instance, start at 0 on every boot and every series exists from
 startup. Each one is incremented only after the work it counts succeeded.
 
-## Usage gauges
+## Usage
 
-The usage gauges (`carbonio_usage_docs_*`) are Advanced-only: they are database-wide and CE has no
-database, so the CE build exports none. `carbonio.metrics.usage.refresh-interval` is still set
-because the extension requires it at build time.
+docs-connector defines no usage gauges: usage comes from the counters below, read over the dashboard
+range with `increase()` (or `rate()`). Distinct users cannot be derived from counters and are not
+reported. `carbonio.metrics.usage.refresh-interval` is still set because the extension requires it
+at build time.
 
 ## Counters
 
@@ -45,9 +46,8 @@ malformed path parameter or a wrong method (405) are not counted. The more speci
 - HTTP server: `http_server_requests_seconds_*` by `method`, `uri` (route template), `status`, `outcome`.
 - Process: `process_resident_memory_bytes`, `process_virtual_memory_bytes` and the Quarkus JVM and
   system binders; the service runs as a native image, so some JVM series (JIT, class loading) are absent.
-- Usage gauge bookkeeping (`carbonio_usage_refresh_*`) exists only where a service defines usage gauges.
 
 ## Aggregation
 
 The counters are per instance: sum them across instances with `sum(increase(<metric>[$__range]))` or
-`sum(rate(...))`. A counter restarts at 0 when the process restarts, which `increase` handles.
+`sum(rate(...))`, for example `sum(increase(carbonio_docs_opens_total[$__range])) by (type, mode)`. A counter restarts at 0 when the process restarts, which `increase` handles.
