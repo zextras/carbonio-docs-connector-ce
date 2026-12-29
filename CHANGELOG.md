@@ -1,3 +1,9 @@
+## [2.3.0](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.14...v2.3.0) (2026-12-29)
+
+### Features
+
+* [CO-5084] count Docs opens, creations and saves for Prometheus ([#216](https://github.com/zextras/carbonio-docs-connector-ce/issues/216)) ([12ce414](https://github.com/zextras/carbonio-docs-connector-ce/commit/12ce4144684f74fd151997cb36a04c6417381adc))
+
 ## [2.2.14](https://github.com/zextras/carbonio-docs-connector-ce/compare/v2.2.13...v2.2.14) (2026-12-15)
 
 ### Bug Fixes
