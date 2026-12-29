@@ -23,11 +23,10 @@ class ClockProducerTest {
 
   @Test
   @DisplayName("ClockProducer.clock() is monotonic (returns a clock advancing in time)")
-  void clockProducer_isMonotonic() throws InterruptedException {
+  void clockProducer_isMonotonic() {
     Clock clock = new ClockProducer().clock();
 
     long t0 = clock.millis();
-    Thread.sleep(5L);
     long t1 = clock.millis();
 
     assertThat(t1).isGreaterThanOrEqualTo(t0);
