@@ -3,7 +3,7 @@ List of third-party dependencies grouped by their license type.
 
     AGPL-3.0-only:
 
-        * Carbonio Files - REST SDK (com.zextras.carbonio.files:carbonio-files-ce-rest-sdk:2.1.10 - no url defined)
+        * Carbonio Files - REST SDK (com.zextras.carbonio.files:carbonio-files-ce-rest-sdk:3.1.0 - no url defined)
         * Carbonio Quarkus Extensions - Bootstrap Runtime (com.zextras.carbonio.quarkus:carbonio-quarkus-extensions-bootstrap:1.19.0 - no url defined)
         * Carbonio Quarkus Extensions - Metrics Core (com.zextras.carbonio.quarkus:carbonio-quarkus-extensions-metrics-core:1.19.0 - no url defined)
         * Carbonio Quarkus Extensions - Metrics Runtime (com.zextras.carbonio.quarkus:carbonio-quarkus-extensions-metrics:1.19.0 - no url defined)
